@@ -40,7 +40,7 @@ export function SocketProvider({ children }) {
 
     const s = io(SOCKET_URL, {
       auth: { token },
-      transports: ['websocket', 'polling'],
+      transports: import.meta.env.PROD ? ['websocket'] : ['websocket', 'polling'],
     });
 
     s.on('connect', () => setConnected(true));

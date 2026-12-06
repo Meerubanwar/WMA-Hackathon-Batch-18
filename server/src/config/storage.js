@@ -1,9 +1,12 @@
+import os from 'os';
 import fs from 'fs/promises';
 import path from 'path';
 import { v2 as cloudinary } from 'cloudinary';
 import env, { isCloudinaryConfigured } from './env.js';
 
-export const UPLOADS_DIR = path.resolve(process.cwd(), 'uploads');
+export const UPLOADS_DIR = process.env.VERCEL
+  ? path.join(os.tmpdir(), 'sahulat-uploads')
+  : path.resolve(process.cwd(), 'uploads');
 
 if (isCloudinaryConfigured) {
   cloudinary.config({

@@ -1,7 +1,14 @@
 import axios from 'axios';
 
-export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-export const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || 'http://localhost:5000';
+const defaultApiUrl = import.meta.env.PROD ? '/api' : 'http://localhost:5000/api';
+const defaultSocketUrl = import.meta.env.PROD
+  ? typeof window !== 'undefined'
+    ? window.location.origin
+    : ''
+  : 'http://localhost:5000';
+
+export const API_URL = import.meta.env.VITE_API_URL || defaultApiUrl;
+export const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || defaultSocketUrl;
 
 const api = axios.create({
   baseURL: API_URL,

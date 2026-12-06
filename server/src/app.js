@@ -3,6 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import env from './config/env.js';
+import { connectDB } from './config/db.js';
 import { UPLOADS_DIR } from './config/storage.js';
 import authRoutes from './routes/authRoutes.js';
 import providerRoutes from './routes/providerRoutes.js';
@@ -16,6 +17,10 @@ import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 
 const app = express();
 
+const allowedOrigins = new Set(
+  [env.clientUrl, process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : ''].filter(Boolean)
+);
+
 app.use(
   helmet({
     crossOriginResourcePolicy: { policy: 'cross-origin' },
@@ -23,7 +28,12 @@ app.use(
 );
 app.use(
   cors({
-    origin: env.clientUrl,
+    origin(origin, callback) {
+      if (!origin || allowedOrigins.has(origin) || origin.endsWith('.vercel.app')) {
+        return callback(null, true);
+      }
+      return callback(null, false);
+    },
     credentials: true,
   })
 );
@@ -34,7 +44,7 @@ if (env.nodeEnv !== 'test') {
   app.use(morgan('dev'));
 }
 
-// Serve uploaded provider verification documents
+// Serve uploaded provider verification documents (local dev; use Cloudinary in serverless prod)
 app.use('/uploads', express.static(UPLOADS_DIR));
 
 app.get('/api/health', (_req, res) => {
@@ -43,6 +53,16 @@ app.get('/api/health', (_req, res) => {
     service: 'sahulat-api',
     timestamp: new Date().toISOString(),
   });
+});
+
+// Ensure MongoDB is connected on serverless cold starts
+app.use('/api', async (_req, _res, next) => {
+  try {
+    await connectDB();
+    return next();
+  } catch (error) {
+    return next(error);
+  }
 });
 
 app.use('/api/auth', authRoutes);
