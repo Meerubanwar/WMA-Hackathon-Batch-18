@@ -1,0 +1,293 @@
+{
+  "info": {
+    "name": "Sahulat Platform API (MWAD-F)",
+    "_postman_id": "a7c1c2f0-2026-4c31-91aa-sahulat0001",
+    "description": "Complete REST API collection for Sahulat Platform: Auth/RBAC, Provider Verification & Uploads, Services, Booking Lifecycle, Idempotent Wallet Payments, Notifications, Reviews, and Admin Analytics.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api" },
+    { "key": "token", "value": "" },
+    { "key": "bookingId", "value": "" },
+    { "key": "serviceId", "value": "" },
+    { "key": "providerProfileId", "value": "" },
+    { "key": "idempotencyKey", "value": "demo-idem-key-0001" }
+  ],
+  "item": [
+    {
+      "name": "1. Auth & RBAC",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/health"
+          }
+        },
+        {
+          "name": "Register Customer",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Sanaullah Khan\",\n  \"email\": \"sana@sahulat.pk\",\n  \"phone\": \"+92-300-9998877\",\n  \"password\": \"Sahulat@2026\",\n  \"role\": \"Customer\",\n  \"area\": \"Gulshan-e-Iqbal\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/register"
+          }
+        },
+        {
+          "name": "Register Admin (Requires Invite Code)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"New Admin\",\n  \"email\": \"admin2@sahulat.pk\",\n  \"phone\": \"+92-300-1112233\",\n  \"password\": \"Sahulat@2026\",\n  \"role\": \"Admin\",\n  \"inviteCode\": \"SAHULAT-ADMIN-2026\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/register"
+          }
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"zainab@sahulat.pk\",\n  \"password\": \"Sahulat@2026\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Get Current User (/me)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/auth/me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Providers & Services",
+      "item": [
+        {
+          "name": "List Services (with Verified Badges)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/services"
+          }
+        },
+        {
+          "name": "Provider Apply / Upload Documents",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "cnicNumber", "value": "42101-1234567-1", "type": "text" },
+                { "key": "serviceCategories", "value": "[\"Appliance & AC\"]", "type": "text" },
+                { "key": "serviceAreas", "value": "[\"DHA Phase 6\"]", "type": "text" },
+                { "key": "experienceYears", "value": "4", "type": "text" },
+                { "key": "documents", "type": "file", "src": "" }
+              ]
+            },
+            "url": "{{baseUrl}}/providers/apply"
+          }
+        },
+        {
+          "name": "Update Provider Availability Slots",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"availabilitySlots\": [\n    { \"dayOfWeek\": 1, \"startTime\": \"09:00\", \"endTime\": \"18:00\" },\n    { \"dayOfWeek\": 2, \"startTime\": \"09:00\", \"endTime\": \"18:00\" }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/providers/availability"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Bookings & Lifecycle",
+      "item": [
+        {
+          "name": "Create Booking",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"serviceId\": \"{{serviceId}}\",\n  \"area\": \"Gulshan-e-Iqbal\",\n  \"address\": \"House 22, Block 13-D\",\n  \"scheduledAt\": \"2026-12-08T11:00:00.000Z\",\n  \"notes\": \"Call on arrival\"\n}"
+            },
+            "url": "{{baseUrl}}/bookings"
+          }
+        },
+        {
+          "name": "List My Bookings",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/bookings"
+          }
+        },
+        {
+          "name": "Update Booking Status (Provider)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Accepted\",\n  \"note\": \"Confirmed for requested slot\"\n}"
+            },
+            "url": "{{baseUrl}}/bookings/{{bookingId}}/status"
+          }
+        },
+        {
+          "name": "Public Tracking by Tracking Number (QR)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/bookings/track/SH-2026-0001"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Wallet & Idempotency",
+      "item": [
+        {
+          "name": "Get Wallet Balance & Ledger",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/wallet"
+          }
+        },
+        {
+          "name": "Simulated Top-Up",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"amount\": 5000\n}" },
+            "url": "{{baseUrl}}/wallet/topup"
+          }
+        },
+        {
+          "name": "Pay Booking (Idempotent)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Idempotency-Key", "value": "{{idempotencyKey}}" }
+            ],
+            "url": "{{baseUrl}}/wallet/pay/{{bookingId}}"
+          }
+        },
+        {
+          "name": "Get Booking Receipt",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/wallet/receipt/{{bookingId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Notifications & Reviews",
+      "item": [
+        {
+          "name": "List Notifications & Unread Count",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/notifications"
+          }
+        },
+        {
+          "name": "Mark All Notifications Read",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/notifications/read-all"
+          }
+        },
+        {
+          "name": "Create Booking Review",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bookingId\": \"{{bookingId}}\",\n  \"rating\": 5,\n  \"comment\": \"Great service!\"\n}"
+            },
+            "url": "{{baseUrl}}/reviews"
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Admin Operations",
+      "item": [
+        {
+          "name": "Admin Analytics",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/admin/analytics"
+          }
+        },
+        {
+          "name": "List Providers for Verification",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/admin/providers"
+          }
+        },
+        {
+          "name": "Verify / Reject Provider",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"Verified\"\n}"
+            },
+            "url": "{{baseUrl}}/admin/providers/{{providerProfileId}}/verify"
+          }
+        },
+        {
+          "name": "Export Bookings CSV",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/admin/export/csv"
+          }
+        }
+      ]
+    }
+  ]
+}
